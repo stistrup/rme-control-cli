@@ -8,14 +8,14 @@ pub fn find_babyface_card() -> Result<String, String> {
         .map_err(|e| format!("Failed to read {}: {}", cards_path, e))?;
 
     for (i, line) in cards.lines().enumerate() {
-        if i % 2 == 0 {
-            if let Some(card_index) = line.split_whitespace().next() {
-                let usb_id_path = format!("/proc/asound/card{}/usbid", card_index);
-                if let Ok(usb_id) = fs::read_to_string(&usb_id_path) {
-                    // RME Babyface Pro (class compliant)
-                    if usb_id.trim() == "2a39:3fb0" {
-                        return Ok(card_index.to_string());
-                    }
+        if i % 2 == 0
+            && let Some(card_index) = line.split_whitespace().next()
+        {
+            let usb_id_path = format!("/proc/asound/card{}/usbid", card_index);
+            if let Ok(usb_id) = fs::read_to_string(&usb_id_path) {
+                // RME Babyface Pro (class compliant)
+                if usb_id.trim() == "2a39:3fb0" {
+                    return Ok(card_index.to_string());
                 }
             }
         }

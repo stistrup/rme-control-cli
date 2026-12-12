@@ -62,6 +62,7 @@ INPUT PARAMS (line1, line2)
         /// Parameter to read (input channels only)
         parameter: Option<String>,
     },
+    NudgeOutputs,
     /// Write a channel value or input parameter
     #[command(after_help = "OUTPUTS
   main, headphones
@@ -102,6 +103,12 @@ fn run() -> Result<(), String> {
     let card = alsa::find_babyface_card()?;
 
     match cli.command {
+        Commands::NudgeOutputs => {
+            nudge_volume(&card, alsa::MAIN_OUT_LEFT)?;
+            nudge_volume(&card, alsa::MAIN_OUT_RIGHT)?;
+            nudge_volume(&card, alsa::HEADPHONES_LEFT)?;
+            nudge_volume(&card, alsa::HEADPHONES_RIGHT)?;
+        }
         Commands::Get { channel, parameter } => {
             let ch = channel.to_lowercase();
             match ch.as_str() {
@@ -291,13 +298,13 @@ fn parse_gain(value: &str, channel: &str) -> Result<i32, String> {
         .map_err(|_| format!("Invalid gain value '{}'. Use a number (e.g. 32 or 3.5)", value))?;
     if channel.starts_with("line") {
         let raw = (db * 2.0).round() as i32;
-        if raw < 0 || raw > 18 {
+        if !(0..=18).contains(&raw) {
             return Err(format!("Line gain must be between 0 and 9 dB (got {})", db));
         }
         Ok(raw)
     } else {
         let raw = db.round() as i32;
-        if raw < 0 || raw > 65 {
+        if !(0..=65).contains(&raw) {
             return Err(format!("Mic gain must be between 0 and 65 dB (got {})", db));
         }
         Ok(raw)
@@ -339,7 +346,7 @@ fn parse_volume_value(card: &str, control: &str, value: &str) -> Result<f64, Str
     };
 
     let validate = |v: i32| -> Result<f64, String> {
-        if v < 0 || v > 100 {
+        if !(0..=100).contains(&v) {
             Err(format!("Volume must be between 0 and 100 (got {})", v))
         } else {
             Ok(v as f64)
