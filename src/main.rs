@@ -121,46 +121,61 @@ fn run() -> Result<(), String> {
                     println!("{:.0}%", curve::raw_to_percent(raw));
                 }
                 "mic1" | "mic2" | "line1" | "line2" => {
-                    let ctrl = parameter.ok_or_else(|| format!(
-                        "Control required for '{}'. Use: {}",
-                        ch, available_controls(ch.as_str())
-                    ))?;
+                    let ctrl = parameter.ok_or_else(|| {
+                        format!(
+                            "Control required for '{}'. Use: {}",
+                            ch,
+                            available_controls(ch.as_str())
+                        )
+                    })?;
                     handle_input_get(&card, ch.as_str(), &ctrl)?;
                 }
-                _ => return Err(format!(
-                    "Unknown channel '{}'. Use: main, headphones, mic1, mic2, line1, line2",
-                    channel
-                )),
+                _ => {
+                    return Err(format!(
+                        "Unknown channel '{}'. Use: main, headphones, mic1, mic2, line1, line2",
+                        channel
+                    ));
+                }
             }
         }
-        Commands::Set { channel, parameter_or_value, value } => {
+        Commands::Set {
+            channel,
+            parameter_or_value,
+            value,
+        } => {
             let ch = channel.to_lowercase();
             match ch.as_str() {
                 "main" | "main-out" | "speakers" => {
-                    let new_percent = parse_volume_value(&card, alsa::MAIN_OUT_LEFT, &parameter_or_value)?;
+                    let new_percent =
+                        parse_volume_value(&card, alsa::MAIN_OUT_LEFT, &parameter_or_value)?;
                     let new_raw = curve::percent_to_raw(new_percent);
                     alsa::set_volume(&card, alsa::MAIN_OUT_LEFT, new_raw)?;
                     alsa::set_volume(&card, alsa::MAIN_OUT_RIGHT, new_raw)?;
                     println!("{:.0}%", new_percent);
                 }
                 "headphones" | "hp" | "phones" => {
-                    let new_percent = parse_volume_value(&card, alsa::HEADPHONES_LEFT, &parameter_or_value)?;
+                    let new_percent =
+                        parse_volume_value(&card, alsa::HEADPHONES_LEFT, &parameter_or_value)?;
                     let new_raw = curve::percent_to_raw(new_percent);
                     alsa::set_volume(&card, alsa::HEADPHONES_LEFT, new_raw)?;
                     alsa::set_volume(&card, alsa::HEADPHONES_RIGHT, new_raw)?;
                     println!("{:.0}%", new_percent);
                 }
                 "mic1" | "mic2" | "line1" | "line2" => {
-                    let val = value.ok_or_else(|| format!(
-                        "Value required: rme-cli set {} {} <value>",
-                        ch, parameter_or_value
-                    ))?;
+                    let val = value.ok_or_else(|| {
+                        format!(
+                            "Value required: rme-cli set {} {} <value>",
+                            ch, parameter_or_value
+                        )
+                    })?;
                     handle_input_set(&card, ch.as_str(), &parameter_or_value, &val)?;
                 }
-                _ => return Err(format!(
-                    "Unknown channel '{}'. Use: main, headphones, mic1, mic2, line1, line2",
-                    channel
-                )),
+                _ => {
+                    return Err(format!(
+                        "Unknown channel '{}'. Use: main, headphones, mic1, mic2, line1, line2",
+                        channel
+                    ));
+                }
             }
         }
     }
@@ -236,10 +251,14 @@ fn handle_input_get(card: &str, channel: &str, control: &str) -> Result<(), Stri
             let val = alsa::get_sensitivity(card, ctrl)?;
             println!("{}", val);
         }
-        _ => return Err(format!(
-            "Unknown control '{}' for '{}'. Use: {}",
-            control, channel, available_controls(channel)
-        )),
+        _ => {
+            return Err(format!(
+                "Unknown control '{}' for '{}'. Use: {}",
+                control,
+                channel,
+                available_controls(channel)
+            ));
+        }
     }
     Ok(())
 }
@@ -284,18 +303,25 @@ fn handle_input_set(card: &str, channel: &str, control: &str, value: &str) -> Re
             alsa::set_sensitivity(card, ctrl, sens)?;
             println!("{}", sens);
         }
-        _ => return Err(format!(
-            "Unknown control '{}' for '{}'. Use: {}",
-            control, channel, available_controls(channel)
-        )),
+        _ => {
+            return Err(format!(
+                "Unknown control '{}' for '{}'. Use: {}",
+                control,
+                channel,
+                available_controls(channel)
+            ));
+        }
     }
     Ok(())
 }
 
 fn parse_gain(value: &str, channel: &str) -> Result<i32, String> {
-    let db: f64 = value.replace(',', ".")
-        .parse()
-        .map_err(|_| format!("Invalid gain value '{}'. Use a number (e.g. 32 or 3.5)", value))?;
+    let db: f64 = value.replace(',', ".").parse().map_err(|_| {
+        format!(
+            "Invalid gain value '{}'. Use a number (e.g. 32 or 3.5)",
+            value
+        )
+    })?;
     if channel.starts_with("line") {
         let raw = (db * 2.0).round() as i32;
         if !(0..=18).contains(&raw) {

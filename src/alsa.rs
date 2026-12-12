@@ -61,7 +61,10 @@ fn parse_value_from_amixer_output(output: &str) -> Result<i32, String> {
                 .parse::<i32>()
                 .map_err(|e| format!("Failed to parse volume: {}", e))
         }
-        None => Err(format!("Could not parse volume from amixer output:\n{}", output)),
+        None => Err(format!(
+            "Could not parse volume from amixer output:\n{}",
+            output
+        )),
     }
 }
 
@@ -101,7 +104,10 @@ pub fn get_switch(card_index: &str, control_name: &str) -> Result<bool, String> 
                 return Ok(line.contains("[on]"));
             }
         }
-        Err(format!("Could not parse switch state for '{}'", control_name))
+        Err(format!(
+            "Could not parse switch state for '{}'",
+            control_name
+        ))
     } else {
         Err(String::from_utf8_lossy(&output.stderr).to_string())
     }
@@ -131,7 +137,9 @@ pub fn get_sensitivity(card_index: &str, control_name: &str) -> Result<String, S
         let stdout = String::from_utf8_lossy(&output.stdout);
         for line in stdout.lines() {
             if line.trim_start().starts_with("Item0:") {
-                let val = line.split(':').nth(1)
+                let val = line
+                    .split(':')
+                    .nth(1)
                     .unwrap_or("")
                     .trim()
                     .trim_matches('\'')
@@ -139,7 +147,10 @@ pub fn get_sensitivity(card_index: &str, control_name: &str) -> Result<String, S
                 return Ok(val);
             }
         }
-        Err(format!("Could not parse sensitivity for '{}'", control_name))
+        Err(format!(
+            "Could not parse sensitivity for '{}'",
+            control_name
+        ))
     } else {
         Err(String::from_utf8_lossy(&output.stderr).to_string())
     }
